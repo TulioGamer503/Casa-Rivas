@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Casa Rivas{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>tailwind.config={theme:{extend:{colors:{marino:'#0f2747',terra:'#0b7a75',crema:'#f4f7fb'}}}}</script>
+  <script>tailwind.config={theme:{extend:{colors:{marino:'#111111',terra:'#c8102e',crema:'#ffffff',amarillo:'#ffd100'}}}}</script>
   <style type="text/tailwindcss">
-    .campo{@apply w-full rounded-lg border border-slate-300 transition focus:ring-2 focus:ring-terra bg-white px-3 py-2 text-base}
+    .campo{@apply w-full rounded-lg border border-slate-300 transition focus:ring-2 focus:ring-amarillo bg-white px-3 py-2 text-base}
     .boton{@apply inline-block rounded-full transition duration-300 hover:-translate-y-1 hover:shadow-lg bg-terra px-5 py-2 text-center text-white hover:opacity-90}
-    .titulo{@apply mb-4 mt-10 border-b-2 border-terra pb-1 font-serif text-2xl text-marino}
+    .titulo{@apply mb-4 mt-10 border-b-4 border-amarillo pb-1 font-serif text-2xl text-marino}
     @keyframes subir{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
     .entrar{animation:subir .7s ease both}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   </style>
 </head>
 <body class="bg-crema leading-relaxed text-stone-800">
-<header class="sticky top-0 z-10 border-b-4 border-terra bg-marino text-white">
+<header class="sticky top-0 z-10 border-b-4 border-amarillo bg-marino text-white">
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
     <a class="text-lg font-semibold" href="{{ url_for('inicio') }}">⚡ Casa Rivas</a>
     <button id="hamburguesa" type="button" class="text-3xl leading-none md:hidden" aria-label="Abrir menú" aria-controls="menu" aria-expanded="false">☰</button>
@@ -25,7 +25,7 @@
 </header>
 {% block portada %}{% endblock %}
 <main class="mx-auto max-w-4xl px-4 pb-10">{% block contenido %}{% endblock %}</main>
-<footer class="bg-marino p-6 text-center text-sm text-slate-200">Casa Rivas. Proyecto de práctica, no es el sitio oficial de ninguna empresa.</footer>
+<footer class="border-t-4 border-terra bg-marino p-6 text-center text-sm text-white">Casa Rivas. Proyecto de práctica, no es el sitio oficial de ninguna empresa.</footer>
 <script>
   const boton = document.getElementById('hamburguesa'), menu = document.getElementById('menu');
   function abrir(si) {

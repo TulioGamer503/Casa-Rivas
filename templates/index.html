@@ -10,10 +10,10 @@
   {% endif %}
 {% endblock %}
 {% block portada %}
-<section class="entrar bg-gradient-to-br from-marino to-terra px-4 text-white py-12 text-center md:py-20">
+<section class="entrar bg-terra px-4 text-white py-12 text-center md:py-20">
   <h1 class="font-serif text-3xl md:text-5xl">Electrónica, audio y herramientas</h1>
-  <p class="my-4 text-slate-200">Parlantes, relés, ventiladores, cables y herramientas.</p>
-  <a class="boton" href="#productos">Ver productos y precios</a>
+  <p class="my-4 text-white">Parlantes, relés, ventiladores, cables y herramientas.</p>
+  <a class="inline-block rounded-full bg-amarillo px-6 py-2 font-semibold text-black transition hover:-translate-y-1 hover:shadow-lg" href="#productos">Ver productos y precios</a>
 </section>
 {% endblock %}
 {% block contenido %}
@@ -32,7 +32,7 @@
   </div>
   <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {% for p in productos %}
-    <li class="entrar rounded-2xl bg-white p-4 shadow transition duration-300 hover:-translate-y-1 hover:shadow-xl" style="animation-delay:{{ loop.index0 * 60 }}ms">
+    <li class="entrar rounded-2xl border border-stone-200 border-t-4 border-t-amarillo bg-white p-4 shadow transition duration-300 hover:-translate-y-1 hover:shadow-xl" style="animation-delay:{{ loop.index0 * 60 }}ms">
       {% if p.archivo %}<img class="mb-3 h-40 w-full rounded-xl object-cover" src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% else %}<div class="mb-3 flex h-28 items-center justify-center rounded-xl bg-crema text-5xl" aria-hidden="true">{{ {'Relés':'🔌','Ventiladores':'🌀','Parlantes':'🔊','Cables y kits':'🧰','Herramientas':'🛠️'}.get(p.categoria,'📦') }}</div>{% endif %}
       <p class="break-words">{{ p.nombre }}</p>
       <p class="text-sm text-stone-500">{{ p.categoria }}</p>
