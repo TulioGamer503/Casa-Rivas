@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferretería El Tornillo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header>
+  <strong>Ferretería El Tornillo</strong>
+  <nav><a href="#productos">Productos</a> <a href="#nosotros">Nosotros</a> <a href="#contacto">Contacto</a>
+  {% if session.usuario_id %}
+    <span>Hola, {{ session.nombre }}</span>
+    {% if es_admin() %}<a href="{{ url_for('admin') }}">Administrar</a>{% endif %}
+    <form class="salir" method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button>Cerrar sesión</button></form>
+  {% else %}
+    <a href="{{ url_for('login') }}">Iniciar sesión</a> <a href="{{ url_for('registro') }}">Registrarse</a>
+  {% endif %}
+  </nav>
+</header>
+<section class="portada">
+  <h1>Todo para construir y reparar su casa</h1>
+  <p>Herramientas, materiales, pintura, plomería y electricidad.</p>
+  <a class="boton" href="#productos">Ver productos y precios</a>
+</section>
+<main>
+  <section id="productos">
+    <h2>Productos</h2>
+    <form class="filtro" action="#productos">
+      <input name="q" value="{{ q }}" placeholder="Buscar producto" aria-label="Buscar producto">
+      <select name="categoria" aria-label="Categoría">
+        <option value="">Todas las categorías</option>
+        {% for c in categorias %}
+        <option {% if c.categoria == actual %}selected{% endif %}>{{ c.categoria }}</option>
+        {% endfor %}
+      </select>
+      <button>Buscar</button>
+    </form>
+    <ul class="lista">
+      {% for p in productos %}
+      <li>{% if p.archivo %}<img src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% endif %}<span>{{ p.nombre }}<small>{{ p.categoria }}</small></span><b>${{ "%.2f"|format(p.precio) }}</b></li>
+      {% else %}
+      <li>No encontramos ese producto. Pruebe con otra palabra.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section id="nosotros">
+    <h2>Nosotros</h2>
+    <p>Somos una ferretería de barrio. Le ayudamos a elegir la pieza correcta y la cantidad justa para su trabajo.</p>
+    <p>Lunes a sábado de 7:00 a.m. a 6:00 p.m.<br>San Salvador, El Salvador</p>
+  </section>
+  <section id="contacto">
+    <h2>Pida una cotización</h2>
+    {% if enviado %}<p class="aviso" role="status">Mensaje enviado. Le responderemos pronto.</p>{% endif %}
+    <form class="contacto" method="post" action="{{ url_for('contacto') }}">
+      <input type="hidden" name="token" value="{{ token() }}">
+      <label>Nombre <input name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
+      <label>Teléfono o correo <input name="contacto" required maxlength="100"></label>
+      <label>Qué necesita <textarea name="mensaje" rows="4" required maxlength="500"></textarea></label>
+      <button>Enviar mensaje</button>
+    </form>
+  </section>
+</main>
+<footer>Ferretería El Tornillo. Proyecto de práctica.</footer>
+</body>
+</html>

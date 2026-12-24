@@ -1,0 +1,175 @@
+import secrets
+import sqlite3
+from pathlib import Path
+from flask import Flask, render_template, request, redirect, url_for, session, abort
+from werkzeug.security import generate_password_hash, check_password_hash
+
+BASE = Path(__file__).parent
+DB = BASE / "ferreteria.db"
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # fotos de hasta 2 MB
+FOTOS = BASE / "static" / "fotos"
+FOTOS.mkdir(parents=True, exist_ok=True)
+
+# Clave secreta para las sesiones: se crea sola la primera vez
+CLAVE = BASE / "clave_secreta.txt"
+if not CLAVE.exists():
+    CLAVE.write_text(secrets.token_hex(32))
+app.secret_key = CLAVE.read_text()
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+def conectar():
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    return con
+
+# Crea las tablas y los productos la primera vez
+with conectar() as con:
+    con.executescript((BASE / "schema.sql").read_text(encoding="utf-8"))
+
+def token():
+    if "token" not in session:
+        session["token"] = secrets.token_hex(16)
+    return session["token"]
+
+app.jinja_env.globals["token"] = token
+
+# Rechaza formularios enviados desde otros sitios
+@app.before_request
+def revisar_token():
+    if request.method == "POST" and request.form.get("token") != session.get("token", ""):
+        abort(400)
+    if request.method == "POST" and "token" not in session:
+        abort(400)
+
+def entrar(usuario_id, nombre):
+    session.clear()
+    session["usuario_id"] = usuario_id
+    session["nombre"] = nombre
+
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+    error = None
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()[:80]
+        correo = request.form.get("correo", "").strip().lower()[:100]
+        clave = request.form.get("clave", "")
+        if not nombre or "@" not in correo or len(clave) < 8:
+            error = "Complete los datos. La contraseña necesita 8 caracteres o más."
+        else:
+            try:
+                with conectar() as con:
+                    nuevo = con.execute(
+                        "INSERT INTO usuarios (nombre,correo,clave) VALUES (?,?,?)",
+                        (nombre, correo, generate_password_hash(clave, method="pbkdf2:sha256")))
+                entrar(nuevo.lastrowid, nombre)
+                return redirect(url_for("inicio"))
+            except sqlite3.IntegrityError:
+                error = "Ese correo ya está registrado. Inicie sesión."
+    return render_template("cuenta.html", registro=True, error=error)
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        correo = request.form.get("correo", "").strip().lower()
+        con = conectar()
+        u = con.execute("SELECT * FROM usuarios WHERE correo = ?", (correo,)).fetchone()
+        con.close()
+        if u and check_password_hash(u["clave"], request.form.get("clave", "")):
+            entrar(u["id"], u["nombre"])
+            return redirect(url_for("inicio"))
+        error = "Correo o contraseña incorrectos."
+    return render_template("cuenta.html", registro=False, error=error)
+
+@app.post("/salir")
+def salir():
+    session.clear()
+    return redirect(url_for("inicio"))
+
+@app.route("/")
+def inicio():
+    buscar = request.args.get("q", "").strip()
+    categoria = request.args.get("categoria", "")
+    sql = "SELECT * FROM productos LEFT JOIN fotos ON producto_id = id WHERE nombre LIKE ?"
+    datos = [f"%{buscar}%"]
+    if categoria:
+        sql += " AND categoria = ?"
+        datos.append(categoria)
+    con = conectar()
+    productos = con.execute(sql + " ORDER BY categoria, nombre", datos).fetchall()
+    categorias = con.execute("SELECT DISTINCT categoria FROM productos ORDER BY 1").fetchall()
+    con.close()
+    return render_template("index.html", productos=productos, categorias=categorias,
+                           q=buscar, actual=categoria, enviado="ok" in request.args)
+
+@app.post("/contacto")
+def contacto():
+    campos = [request.form.get(c, "").strip()[:500] for c in ("nombre", "contacto", "mensaje")]
+    if all(campos):
+        with conectar() as con:
+            con.execute("INSERT INTO mensajes (nombre,contacto,mensaje) VALUES (?,?,?)", campos)
+        return redirect(url_for("inicio", ok=1, _anchor="contacto"))
+    return redirect(url_for("inicio", _anchor="contacto"))
+
+def es_admin():
+    con = conectar()
+    fila = con.execute("SELECT 1 FROM admins WHERE usuario_id = ?",
+                       (session.get("usuario_id"),)).fetchone()
+    con.close()
+    return fila is not None
+
+app.jinja_env.globals["es_admin"] = es_admin
+
+@app.route("/admin")
+def admin():
+    if not es_admin():
+        abort(403)
+    con = conectar()
+    productos = con.execute("SELECT * FROM productos LEFT JOIN fotos ON producto_id = id ORDER BY id DESC").fetchall()
+    mensajes = con.execute("SELECT * FROM mensajes ORDER BY id DESC").fetchall()
+    con.close()
+    return render_template("admin.html", productos=productos, mensajes=mensajes,
+                           error=request.args.get("error"))
+
+@app.post("/admin/guardar")
+def guardar():
+    if not es_admin():
+        abort(403)
+    f = request.form
+    try:
+        nombre, categoria = f["nombre"].strip(), f["categoria"].strip()
+        precio = float(f["precio"])
+        if not nombre or not categoria or not 0 <= precio < 1000000:
+            raise ValueError
+        foto = request.files.get("foto")
+        ext = Path(foto.filename).suffix.lower() if foto and foto.filename else ""
+        if ext and ext not in (".jpg", ".jpeg", ".png", ".webp"):
+            raise ValueError
+        with conectar() as con:
+            pid = f.get("id")
+            if pid:
+                con.execute("UPDATE productos SET nombre=?, categoria=?, precio=? WHERE id=?",
+                            (nombre, categoria, precio, pid))
+            else:
+                pid = con.execute("INSERT INTO productos (nombre,categoria,precio) VALUES (?,?,?)",
+                                  (nombre, categoria, precio)).lastrowid
+            if ext:
+                archivo = secrets.token_hex(8) + ext
+                foto.save(FOTOS / archivo)
+                con.execute("INSERT OR REPLACE INTO fotos VALUES (?,?)", (pid, archivo))
+    except (ValueError, KeyError, sqlite3.IntegrityError):
+        return redirect(url_for("admin", error=1))
+    return redirect(url_for("admin"))
+
+@app.post("/admin/borrar")
+def borrar():
+    if not es_admin():
+        abort(403)
+    with conectar() as con:
+        con.execute("DELETE FROM productos WHERE id=?", (request.form["id"],))
+        con.execute("DELETE FROM fotos WHERE producto_id=?", (request.form["id"],))
+    return redirect(url_for("admin"))
+
+if __name__ == "__main__":
+    app.run()
