@@ -28,3 +28,28 @@ small{display:block;color:var(--gris)}
 .salir{display:inline}
 .salir button{background:none;color:var(--texto);border-color:#c6cad0;padding:.2rem .8rem}
 footer{border-top:1px solid var(--linea);color:var(--gris);text-align:center;padding:2rem;font-size:.9rem}
+/* Diseño responsive */
+img { max-width: 100%; }
+.lista li span, .ficha { min-width: 0; overflow-wrap: anywhere; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+nav a { margin-right: 0; }
+
+/* Tabletas y teléfonos */
+@media (max-width: 700px) {
+  header { flex-direction: column; text-align: center; padding: 1rem; }
+  nav { justify-content: center; }
+  .portada { padding: 2.5rem 1.2rem; }
+  main { padding: 0 1rem 2rem; }
+  h2 { margin-top: 2rem; }
+  .filtro { flex-direction: column; }
+  .filtro input, .filtro select { width: 100%; flex: none; }
+  .contacto, .aviso, .error { max-width: 100%; }
+  .contacto button, .filtro button, .boton { width: 100%; text-align: center; }
+  input, select, textarea, button { font-size: 16px; }
+}
+
+/* Teléfonos pequeños */
+@media (max-width: 420px) {
+  .lista li { flex-wrap: wrap; }
+  .lista b { width: 100%; text-align: right; }
+}
