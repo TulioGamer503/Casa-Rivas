@@ -1,3 +1,4 @@
+import os
 import secrets
 import sqlite3
 from pathlib import Path
@@ -114,8 +115,11 @@ def contacto():
 
 def es_admin():
     con = conectar()
-    fila = con.execute("SELECT 1 FROM admins WHERE usuario_id = ?",
-                       (session.get("usuario_id"),)).fetchone()
+    # ADMIN_CORREO (variable de entorno) sirve donde no hay consola, como Render gratis
+    fila = con.execute("""SELECT 1 FROM usuarios WHERE id = ? AND
+                          (id IN (SELECT usuario_id FROM admins) OR correo = ?)""",
+                       (session.get("usuario_id"),
+                        os.environ.get("ADMIN_CORREO", "").strip().lower())).fetchone()
     con.close()
     return fila is not None
 

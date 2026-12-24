@@ -33,10 +33,11 @@
   <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {% for p in productos %}
     <li class="entrar rounded-2xl bg-white p-4 shadow transition duration-300 hover:-translate-y-1 hover:shadow-xl" style="animation-delay:{{ loop.index0 * 60 }}ms">
-      {% if p.archivo %}<img class="mb-3 h-40 w-full rounded-xl object-cover" src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% endif %}
+      {% if p.archivo %}<img class="mb-3 h-40 w-full rounded-xl object-cover" src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% else %}<div class="mb-3 flex h-28 items-center justify-center rounded-xl bg-crema text-5xl" aria-hidden="true">{{ {'Relés':'🔌','Ventiladores':'🌀','Parlantes':'🔊','Cables y kits':'🧰','Herramientas':'🛠️'}.get(p.categoria,'📦') }}</div>{% endif %}
       <p class="break-words">{{ p.nombre }}</p>
       <p class="text-sm text-stone-500">{{ p.categoria }}</p>
       <p class="font-semibold text-terra">${{ "%.2f"|format(p.precio) }}</p>
+      <a class="boton mt-3 w-full" href="#contacto" data-producto="{{ p.nombre }}">Cotizar este producto</a>
     </li>
     {% else %}<li>No encontramos ese producto. Pruebe con otra palabra.</li>{% endfor %}
   </ul>
