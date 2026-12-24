@@ -1,4 +1,7 @@
+import json
 import os
+import urllib.error
+import urllib.request
 import secrets
 import sqlite3
 from pathlib import Path
@@ -104,12 +107,37 @@ def inicio():
     return render_template("index.html", productos=productos, categorias=categorias,
                            q=buscar, actual=categoria, enviado="ok" in request.args)
 
+# Envía la cotización por correo con Resend (HTTPS, funciona en Render gratis)
+def enviar_correo(nombre, contacto, mensaje):
+    clave = os.environ.get("RESEND_API_KEY", "").strip()
+    destino = os.environ.get("CORREO_DESTINO", "").strip()
+    if not clave or not destino:
+        app.logger.warning("Correo sin enviar: falta RESEND_API_KEY o CORREO_DESTINO")
+        return
+    datos = json.dumps({
+        "from": "Casa Rivas <onboarding@resend.dev>",
+        "to": [destino],
+        "subject": "Nueva cotización",
+        "text": f"Nombre: {nombre}\nContacto: {contacto}\n\n{mensaje}",
+    }).encode()
+    pedido = urllib.request.Request("https://api.resend.com/emails", data=datos, headers={
+        "Authorization": f"Bearer {clave}", "Content-Type": "application/json",
+        "User-Agent": "casa-rivas/1.0"})
+    try:
+        urllib.request.urlopen(pedido, timeout=10)
+        app.logger.warning("Correo enviado")
+    except urllib.error.HTTPError as e:
+        app.logger.error("Resend respondió %s: %s", e.code, e.read().decode(errors="replace"))
+    except OSError as e:
+        app.logger.error("No se pudo enviar el correo: %s", e)
+
 @app.post("/contacto")
 def contacto():
     campos = [request.form.get(c, "").strip()[:500] for c in ("nombre", "contacto", "mensaje")]
     if all(campos):
         with conectar() as con:
             con.execute("INSERT INTO mensajes (nombre,contacto,mensaje) VALUES (?,?,?)", campos)
+        enviar_correo(*campos)
         return redirect(url_for("inicio", ok=1, _anchor="contacto"))
     return redirect(url_for("inicio", _anchor="contacto"))
 
@@ -125,8 +153,25 @@ def es_admin():
 
 app.jinja_env.globals["es_admin"] = es_admin
 
+# Crea (o actualiza) el administrador con las variables ADMIN_CORREO y ADMIN_CLAVE
+def crear_admin_inicial():
+    correo = os.environ.get("ADMIN_CORREO", "").strip().lower()
+    clave = os.environ.get("ADMIN_CLAVE", "")
+    if not correo or len(clave) < 8:
+        return
+    cifrada = generate_password_hash(clave, method="pbkdf2:sha256")
+    with conectar() as con:
+        con.execute("INSERT OR IGNORE INTO usuarios (nombre,correo,clave) VALUES ('Administrador',?,?)",
+                    (correo, cifrada))
+        con.execute("UPDATE usuarios SET clave = ? WHERE correo = ?", (cifrada, correo))
+        con.execute("INSERT OR IGNORE INTO admins SELECT id FROM usuarios WHERE correo = ?", (correo,))
+
+crear_admin_inicial()
+
 @app.route("/admin")
 def admin():
+    if not session.get("usuario_id"):
+        return redirect(url_for("login"))
     if not es_admin():
         abort(403)
     con = conectar()
