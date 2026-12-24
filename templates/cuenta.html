@@ -1,24 +1,15 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ "Crear cuenta" if registro else "Iniciar sesión" }} | El Tornillo</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
-</head>
-<body>
-<header><strong>Ferretería El Tornillo</strong><nav><a href="{{ url_for('inicio') }}">Volver al inicio</a></nav></header>
-<main>
-  <h2>{{ "Crear cuenta" if registro else "Iniciar sesión" }}</h2>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-  <form class="contacto" method="post">
+{% extends "base.html" %}
+{% block contenido %}
+<div class="mx-auto max-w-sm">
+  <h2 class="titulo">{{ "Crear cuenta" if registro else "Iniciar sesión" }}</h2>
+  {% if error %}<p class="mb-3 bg-red-100 p-3" role="alert">{{ error }}</p>{% endif %}
+  <form class="grid gap-3" method="post">
     <input type="hidden" name="token" value="{{ token() }}">
-    {% if registro %}<label>Nombre <input name="nombre" required maxlength="80"></label>{% endif %}
-    <label>Correo <input type="email" name="correo" required maxlength="100"></label>
-    <label>Contraseña <input type="password" name="clave" required {% if registro %}minlength="8"{% endif %}></label>
-    <button>{{ "Crear cuenta" if registro else "Entrar" }}</button>
+    {% if registro %}<label>Nombre <input class="campo" name="nombre" required maxlength="80"></label>{% endif %}
+    <label>Correo <input class="campo" type="email" name="correo" required maxlength="100"></label>
+    <label>Contraseña <input class="campo" type="password" name="clave" required {% if registro %}minlength="8"{% endif %}></label>
+    <button class="boton">{{ "Crear cuenta" if registro else "Entrar" }}</button>
   </form>
-  <p>{% if registro %}<a href="{{ url_for('login') }}">Ya tengo cuenta</a>{% else %}<a href="{{ url_for('registro') }}">Crear una cuenta nueva</a>{% endif %}</p>
-</main>
-</body>
-</html>
+  <p class="mt-4 underline">{% if registro %}<a href="{{ url_for('login') }}">Ya tengo cuenta</a>{% else %}<a href="{{ url_for('registro') }}">Crear una cuenta nueva</a>{% endif %}</p>
+</div>
+{% endblock %}

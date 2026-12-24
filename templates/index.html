@@ -1,67 +1,60 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ferretería El Tornillo</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
-</head>
-<body>
-<header>
-  <strong>Ferretería El Tornillo</strong>
-  <nav><a href="#productos">Productos</a> <a href="#nosotros">Nosotros</a> <a href="#contacto">Contacto</a>
+{% extends "base.html" %}
+{% block menu %}
+  <a href="#productos">Productos</a><a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a>
   {% if session.usuario_id %}
     <span>Hola, {{ session.nombre }}</span>
     {% if es_admin() %}<a href="{{ url_for('admin') }}">Administrar</a>{% endif %}
-    <form class="salir" method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button>Cerrar sesión</button></form>
+    <form method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="border border-slate-400 px-3 py-1">Cerrar sesión</button></form>
   {% else %}
-    <a href="{{ url_for('login') }}">Iniciar sesión</a> <a href="{{ url_for('registro') }}">Registrarse</a>
+    <a href="{{ url_for('login') }}">Iniciar sesión</a><a href="{{ url_for('registro') }}">Registrarse</a>
   {% endif %}
-  </nav>
-</header>
-<section class="portada">
-  <h1>Todo para construir y reparar su casa</h1>
-  <p>Herramientas, materiales, pintura, plomería y electricidad.</p>
+{% endblock %}
+{% block portada %}
+<section class="entrar bg-gradient-to-br from-marino to-terra px-4 text-white py-12 text-center md:py-20">
+  <h1 class="font-serif text-3xl md:text-5xl">Electrónica, audio y herramientas</h1>
+  <p class="my-4 text-slate-200">Parlantes, relés, ventiladores, cables y herramientas.</p>
   <a class="boton" href="#productos">Ver productos y precios</a>
 </section>
-<main>
-  <section id="productos">
-    <h2>Productos</h2>
-    <form class="filtro" action="#productos">
-      <input name="q" value="{{ q }}" placeholder="Buscar producto" aria-label="Buscar producto">
-      <select name="categoria" aria-label="Categoría">
-        <option value="">Todas las categorías</option>
-        {% for c in categorias %}
-        <option {% if c.categoria == actual %}selected{% endif %}>{{ c.categoria }}</option>
-        {% endfor %}
-      </select>
-      <button>Buscar</button>
-    </form>
-    <ul class="lista">
-      {% for p in productos %}
-      <li>{% if p.archivo %}<img src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% endif %}<span>{{ p.nombre }}<small>{{ p.categoria }}</small></span><b>${{ "%.2f"|format(p.precio) }}</b></li>
-      {% else %}
-      <li>No encontramos ese producto. Pruebe con otra palabra.</li>
-      {% endfor %}
-    </ul>
-  </section>
-  <section id="nosotros">
-    <h2>Nosotros</h2>
-    <p>Somos una ferretería de barrio. Le ayudamos a elegir la pieza correcta y la cantidad justa para su trabajo.</p>
-    <p>Lunes a sábado de 7:00 a.m. a 6:00 p.m.<br>San Salvador, El Salvador</p>
-  </section>
-  <section id="contacto">
-    <h2>Pida una cotización</h2>
-    {% if enviado %}<p class="aviso" role="status">Mensaje enviado. Le responderemos pronto.</p>{% endif %}
-    <form class="contacto" method="post" action="{{ url_for('contacto') }}">
-      <input type="hidden" name="token" value="{{ token() }}">
-      <label>Nombre <input name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
-      <label>Teléfono o correo <input name="contacto" required maxlength="100"></label>
-      <label>Qué necesita <textarea name="mensaje" rows="4" required maxlength="500"></textarea></label>
-      <button>Enviar mensaje</button>
-    </form>
-  </section>
-</main>
-<footer>Ferretería El Tornillo. Proyecto de práctica.</footer>
-</body>
-</html>
+{% endblock %}
+{% block contenido %}
+<section id="productos">
+  <h2 class="titulo">Productos</h2>
+  <form class="flex flex-col gap-2 sm:flex-row" action="#productos">
+    <input class="campo" name="q" value="{{ q }}" placeholder="Buscar producto" aria-label="Buscar producto">
+    <select class="campo" name="categoria" aria-label="Categoría">
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}<option {% if c.categoria == actual %}selected{% endif %}>{{ c.categoria }}</option>{% endfor %}
+    </select>
+    <button class="boton">Buscar</button>
+  </form>
+  <div class="mt-4 flex flex-wrap gap-2">
+    {% for c in categorias %}<a class="rounded-full border border-terra px-3 py-1 text-sm text-terra transition hover:bg-terra hover:text-white" href="{{ url_for('inicio', categoria=c.categoria, _anchor='productos') }}">{{ c.categoria }}</a>{% endfor %}
+  </div>
+  <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for p in productos %}
+    <li class="entrar rounded-2xl bg-white p-4 shadow transition duration-300 hover:-translate-y-1 hover:shadow-xl" style="animation-delay:{{ loop.index0 * 60 }}ms">
+      {% if p.archivo %}<img class="mb-3 h-40 w-full rounded-xl object-cover" src="{{ url_for('static', filename='fotos/' + p.archivo) }}" alt="">{% endif %}
+      <p class="break-words">{{ p.nombre }}</p>
+      <p class="text-sm text-stone-500">{{ p.categoria }}</p>
+      <p class="font-semibold text-terra">${{ "%.2f"|format(p.precio) }}</p>
+    </li>
+    {% else %}<li>No encontramos ese producto. Pruebe con otra palabra.</li>{% endfor %}
+  </ul>
+</section>
+<section id="nosotros">
+  <h2 class="titulo">Nosotros</h2>
+  <p>Somos una tienda de componentes electrónicos. Si no sabe qué pieza necesita, cuéntenos su proyecto y le ayudamos a elegirla.</p>
+  <p class="mt-2">Lunes a sábado de 7:00 a.m. a 6:00 p.m.<br>San Salvador, El Salvador</p>
+</section>
+<section id="contacto">
+  <h2 class="titulo">Pida una cotización</h2>
+  {% if enviado %}<p class="mb-3 bg-green-100 p-3" role="status">Mensaje enviado. Le responderemos pronto.</p>{% endif %}
+  <form class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
+    <input type="hidden" name="token" value="{{ token() }}">
+    <label>Nombre <input class="campo" name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
+    <label>Teléfono o correo <input class="campo" name="contacto" required maxlength="100"></label>
+    <label>Qué necesita <textarea class="campo" name="mensaje" rows="4" required maxlength="500"></textarea></label>
+    <button class="boton">Enviar mensaje</button>
+  </form>
+</section>
+{% endblock %}

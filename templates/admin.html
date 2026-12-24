@@ -1,42 +1,31 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Administrar | El Tornillo</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
-</head>
-<body>
-<header><strong>Panel de administrador</strong><nav><a href="{{ url_for('inicio') }}">Ver la tienda</a></nav></header>
-<main>
-  {% if error %}<p class="error" role="alert">No se guardó. Revise el precio, que el nombre no esté repetido y que la foto sea JPG, PNG o WEBP.</p>{% endif %}
-  {% macro formulario(p) %}
-  <form class="filtro" method="post" action="{{ url_for('guardar') }}" enctype="multipart/form-data">
-    <input type="hidden" name="token" value="{{ token() }}">
-    <input type="hidden" name="id" value="{{ p.id if p else '' }}">
-    <input name="nombre" value="{{ p.nombre if p else '' }}" placeholder="Nombre" aria-label="Nombre" required>
-    <input name="categoria" value="{{ p.categoria if p else '' }}" placeholder="Categoría" aria-label="Categoría" required>
-    <input name="precio" type="number" step="0.01" min="0" value="{{ p.precio if p else '' }}" placeholder="Precio" aria-label="Precio" required>
-    <input name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" aria-label="Foto">
-    <button>{{ "Guardar cambios" if p else "Agregar producto" }}</button>
+{% extends "base.html" %}
+{% block contenido %}
+{% if error %}<p class="mt-4 bg-red-100 p-3" role="alert">No se guardó. Revise el precio, que el nombre no esté repetido y que la foto sea JPG, PNG o WEBP.</p>{% endif %}
+{% macro formulario(p) %}
+<form class="grid gap-2 sm:grid-cols-3" method="post" action="{{ url_for('guardar') }}" enctype="multipart/form-data">
+  <input type="hidden" name="token" value="{{ token() }}">
+  <input type="hidden" name="id" value="{{ p.id if p else '' }}">
+  <input class="campo" name="nombre" value="{{ p.nombre if p else '' }}" placeholder="Nombre" aria-label="Nombre" required>
+  <input class="campo" name="categoria" value="{{ p.categoria if p else '' }}" placeholder="Categoría" aria-label="Categoría" required>
+  <input class="campo" name="precio" type="number" step="0.01" min="0" value="{{ p.precio if p else '' }}" placeholder="Precio" aria-label="Precio" required>
+  <input class="w-full min-w-0 sm:col-span-2" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp" aria-label="Foto">
+  <button class="boton">{{ "Guardar cambios" if p else "Agregar producto" }}</button>
+</form>
+{% endmacro %}
+<h2 class="titulo">Nuevo producto</h2>
+{{ formulario(none) }}
+<h2 class="titulo">Productos</h2>
+{% for p in productos %}
+<div class="mb-3 bg-white p-4">
+  {{ formulario(p) }}
+  <form class="mt-3 flex justify-end gap-3" method="post" action="{{ url_for('borrar') }}">
+    <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ p.id }}">
+    <label><input type="checkbox" required> Confirmar</label><button class="text-red-700 underline">Borrar</button>
   </form>
-  {% endmacro %}
-  <h2>Nuevo producto</h2>
-  {{ formulario(none) }}
-  <h2>Productos</h2>
-  {% for p in productos %}
-    <div class="ficha">
-      {{ formulario(p) }}
-      <form method="post" action="{{ url_for('borrar') }}">
-        <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ p.id }}">
-        <label><input type="checkbox" required style="width:auto"> Confirmar</label> <button>Borrar</button>
-      </form>
-    </div>
-  {% endfor %}
-  <h2>Cotizaciones recibidas</h2>
-  {% for m in mensajes %}
-    <p class="ficha"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br>{{ m.mensaje }}</p>
-  {% else %}<p>Todavía no hay mensajes.</p>{% endfor %}
-</main>
-</body>
-</html>
+</div>
+{% endfor %}
+<h2 class="titulo">Cotizaciones recibidas</h2>
+{% for m in mensajes %}
+<p class="mb-3 break-words bg-white p-4"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br>{{ m.mensaje }}</p>
+{% else %}<p>Todavía no hay mensajes.</p>{% endfor %}
+{% endblock %}
