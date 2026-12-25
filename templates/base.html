@@ -17,6 +17,9 @@
   </style>
 </head>
 <body class="bg-crema leading-relaxed text-stone-800">
+<div id="carga" class="fixed inset-0 z-50 hidden items-center justify-center bg-white" role="status" aria-label="Cargando">
+  <img class="w-48 animate-pulse" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+</div>
 <header class="sticky top-0 z-10 border-b-4 border-amarillo bg-marino text-white">
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
     <a class="flex items-center gap-2 text-lg font-semibold" href="{{ url_for('inicio') }}" aria-label="Casa Rivas, inicio"><img class="h-10 w-auto" src="{{ url_for('static', filename='img/favicon.png') }}" alt=""><span class="text-amarillo">Casa Rivas</span></a>
@@ -39,6 +42,24 @@
     const caja = document.querySelector('[name=mensaje]');
     caja.value = 'Quiero cotizar: ' + x.dataset.producto;
   }));
+</script>
+<script>
+  const carga = document.getElementById('carga');
+  let espera;
+  function cargando(si) {
+    clearTimeout(espera);
+    carga.classList.toggle('hidden', !si); carga.classList.toggle('flex', si);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return;
+    cargando(true);
+    // Enlaces dentro de la misma página: no recargan, se oculta solo
+    const u = new URL(a.href);
+    if (u.pathname === location.pathname && u.search === location.search && u.hash) espera = setTimeout(() => cargando(false), 600);
+  });
+  document.addEventListener('submit', () => cargando(true));
+  window.addEventListener('pageshow', () => cargando(false));
 </script>
 </body>
 </html>
