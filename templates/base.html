@@ -19,7 +19,7 @@
 </head>
 <body class="bg-crema leading-relaxed text-stone-800">
 <div id="carga" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition-opacity duration-500" role="status" aria-label="Cargando">
-  <img class="w-48 animate-pulse" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+  <img class="w-4/5 max-w-lg animate-pulse" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
 </div>
 <header class="sticky top-0 z-10 border-b-4 border-amarillo bg-marino text-white">
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
@@ -62,7 +62,7 @@
   });
   document.addEventListener('submit', () => cargando(true));
   // Al abrir cada página el logo se ve un momento y luego se desvanece
-  window.addEventListener('pageshow', () => { espera = setTimeout(() => cargando(false), 600); });
+  window.addEventListener('pageshow', () => { espera = setTimeout(() => cargando(false), 1000); });
   setTimeout(() => cargando(false), 4000);
 </script>
 </body>
