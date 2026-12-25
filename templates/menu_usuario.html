@@ -1,0 +1,7 @@
+<details class="menu-usuario relative">
+  <summary aria-label="Menú de usuario" class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border-2 border-amarillo transition hover:bg-amarillo hover:text-black [&::-webkit-details-marker]:hidden"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg></summary>
+  <div class="entrar absolute left-1/2 z-20 mt-2 w-44 -translate-x-1/2 overflow-hidden rounded-lg bg-white text-left text-black shadow-xl md:left-auto md:right-0 md:translate-x-0">
+    <a class="block px-4 py-3 hover:bg-amarillo" href="{{ url_for('perfil') }}">Editar perfil</a>
+    <form method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="block w-full px-4 py-3 text-left text-red-700 hover:bg-amarillo">Cerrar sesión</button></form>
+  </div>
+</details>

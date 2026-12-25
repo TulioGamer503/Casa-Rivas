@@ -32,7 +32,7 @@
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
     <a class="flex items-center gap-2 text-lg font-semibold" href="{{ url_for('inicio') }}" aria-label="Casa Rivas, inicio"><img class="h-10 w-auto" src="{{ url_for('static', filename='img/favicon.png') }}" alt=""><span class="text-amarillo">Casa Rivas</span></a>
     <button id="hamburguesa" type="button" class="text-3xl leading-none md:hidden" aria-label="Abrir menú" aria-controls="menu" aria-expanded="false">☰</button>
-    <nav id="menu" class="hidden w-full flex-col items-center gap-4 pb-2 md:flex md:w-auto md:flex-row md:pb-0">{% block menu %}<a href="{{ url_for('inicio') }}">Volver al inicio</a>{% if session.usuario_id %}<a href="{{ url_for('perfil') }}" aria-label="Mi perfil" title="Mi perfil" class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-amarillo transition hover:bg-amarillo hover:text-black"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg></a>{% endif %}{% endblock %}</nav>
+    <nav id="menu" class="hidden w-full flex-col items-center gap-4 pb-2 md:flex md:w-auto md:flex-row md:pb-0">{% block menu %}<a href="{{ url_for('inicio') }}">Volver al inicio</a>{% if session.usuario_id %}{% include "menu_usuario.html" %}{% endif %}{% endblock %}</nav>
   </div>
 </header>
 {% block portada %}{% endblock %}
@@ -123,5 +123,11 @@
 {% elif ok %}
 <script>Swal.fire({icon: 'success', title: 'Perfil actualizado', confirmButtonColor: '#c8102e'});</script>
 {% endif %}
+<script>
+  // Cierra el menú de usuario al tocar fuera o presionar Esc
+  const cerrarMenu = e => document.querySelectorAll('.menu-usuario[open]').forEach(m => { if (e.type === 'keydown' ? e.key === 'Escape' : !m.contains(e.target)) m.open = false; });
+  document.addEventListener('click', cerrarMenu);
+  document.addEventListener('keydown', cerrarMenu);
+</script>
 </body>
 </html>
