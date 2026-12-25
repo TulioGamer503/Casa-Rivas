@@ -2,7 +2,7 @@
 {% block menu %}
   <a href="#productos">Productos</a><a href="#nosotros">Horarios</a><a href="{{ url_for('carrito') }}">🛒 Carrito (<span data-total>{{ session.get('carrito', {}).values()|sum }}</span>)</a><a href="#contacto">Contacto</a>
   {% if session.usuario_id %}
-    <span>Hola, {{ session.nombre }}</span>
+    <a href="{{ url_for('perfil') }}" aria-label="Mi perfil" title="Mi perfil" class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-amarillo transition hover:bg-amarillo hover:text-black"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg></a>
     {% if es_admin() %}<a href="{{ url_for('admin') }}">Administrar</a>{% endif %}
     <form method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="border border-slate-400 px-3 py-1">Cerrar sesión</button></form>
   {% else %}
@@ -55,7 +55,7 @@
 <section id="contacto">
   <h2 class="titulo">Pida una cotización</h2>
   {% if enviado %}<p class="mb-3 bg-green-100 p-3" role="status">Mensaje enviado. Le responderemos pronto.</p>{% endif %}
-  <form class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
+  <form data-cotizar class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
     <input type="hidden" name="token" value="{{ token() }}">
     <label>Nombre <input class="campo" name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
     <label>Teléfono o correo <input class="campo" name="contacto" required maxlength="100"></label>

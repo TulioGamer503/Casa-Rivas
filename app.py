@@ -1,4 +1,6 @@
+import base64
 import json
+from pdf import crear_pdf
 import mimetypes
 import os
 import urllib.error
@@ -103,16 +105,17 @@ def inicio():
                            q=buscar, actual=categoria, enviado="ok" in request.args)
 
 # Envía la cotización por correo con Resend (HTTPS, funciona en Render gratis)
-def enviar_correo(nombre, contacto, mensaje):
+def enviar_correo(nombre, contacto, mensaje, pdf):
     clave = os.environ.get("RESEND_API_KEY", "").strip()
     destino = os.environ.get("CORREO_DESTINO", "").strip()
     if not clave or not destino:
         app.logger.warning("Correo sin enviar: falta RESEND_API_KEY o CORREO_DESTINO")
-        return
+        return False
     datos = json.dumps({
         "from": "Casa Rivas <onboarding@resend.dev>",
         "to": [destino],
         "subject": "Nueva cotización",
+        "attachments": [{"filename": "cotizacion.pdf", "content": base64.b64encode(pdf).decode()}],
         "text": f"Nombre: {nombre}\nContacto: {contacto}\n\n{mensaje}",
     }).encode()
     pedido = urllib.request.Request("https://api.resend.com/emails", data=datos, headers={
@@ -121,6 +124,7 @@ def enviar_correo(nombre, contacto, mensaje):
     try:
         urllib.request.urlopen(pedido, timeout=10)
         app.logger.warning("Correo enviado")
+        return True
     except urllib.error.HTTPError as e:
         app.logger.error("Resend respondió %s: %s", e.code, e.read().decode(errors="replace"))
     except OSError as e:
@@ -162,6 +166,8 @@ def cambiar_carrito():
         return {"total": sum(nuevo.values())}
     return redirect(url_for("carrito"))
 
+    return False
+
 @app.post("/contacto")
 def contacto():
     campos = [request.form.get(c, "").strip()[:500] for c in ("nombre", "contacto", "mensaje")]
@@ -176,7 +182,12 @@ def contacto():
             campos[2] += "\n\n" + "\n".join(lineas)
         with conectar() as con:
             con.execute("INSERT INTO mensajes (nombre,contacto,mensaje) VALUES (?,?,?)", campos)
-        enviar_correo(*campos)
+        pdf = crear_pdf(*campos)
+        enviado = enviar_correo(*campos, pdf)
+        if request.headers.get("X-Requested-With") == "fetch":
+            if pedido:
+                session.pop("carrito", None)
+            return {"pdf": base64.b64encode(pdf).decode(), "correo": enviado}
         if pedido:
             session.pop("carrito", None)
             return redirect(url_for("carrito", ok=1))
@@ -186,10 +197,8 @@ def contacto():
 def es_admin():
     con = conectar()
     # ADMIN_CORREO (variable de entorno) sirve donde no hay consola, como Render gratis
-    fila = con.execute("""SELECT 1 FROM usuarios WHERE id = ? AND
-                          (id IN (SELECT usuario_id FROM admins) OR correo = ?)""",
-                       (session.get("usuario_id"),
-                        os.environ.get("ADMIN_CORREO", "").strip().lower())).fetchone()
+    fila = con.execute("SELECT 1 FROM admins WHERE usuario_id = ?",
+                       (session.get("usuario_id"),)).fetchone()
     con.close()
     return fila is not None
 
@@ -307,6 +316,37 @@ def ver_foto(nombre):
         abort(404)
     tipo = mimetypes.guess_type(nombre)[0] or "application/octet-stream"
     return Response(bytes(fila["datos"]), mimetype=tipo)
+
+@app.route("/perfil", methods=["GET", "POST"])
+def perfil():
+    if not session.get("usuario_id"):
+        return redirect(url_for("login"))
+    con = conectar()
+    u = con.execute("SELECT * FROM usuarios WHERE id = ?", (session["usuario_id"],)).fetchone()
+    con.close()
+    if not u:
+        session.clear()
+        return redirect(url_for("login"))
+    error = None
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()[:80]
+        correo = request.form.get("correo", "").strip().lower()[:100]
+        nueva = request.form.get("nueva", "")
+        if not check_password_hash(u["clave"], request.form.get("actual", "")):
+            error = "La contraseña actual no es correcta."
+        elif not nombre or "@" not in correo or (nueva and len(nueva) < 8):
+            error = "Revise los datos. La contraseña nueva necesita 8 caracteres o más."
+        else:
+            clave = generate_password_hash(nueva, method="pbkdf2:sha256") if nueva else u["clave"]
+            try:
+                with conectar() as con:
+                    con.execute("UPDATE usuarios SET nombre=?, correo=?, clave=? WHERE id=?",
+                                (nombre, correo, clave, u["id"]))
+                session["nombre"] = nombre
+                return redirect(url_for("perfil", ok=1))
+            except sqlite3.IntegrityError:
+                error = "Ese correo ya está registrado. Use otro."
+    return render_template("perfil.html", u=u, error=error, ok="ok" in request.args)
 
 if __name__ == "__main__":
     app.run()

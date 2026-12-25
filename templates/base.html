@@ -16,6 +16,7 @@
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   </style>
   <noscript><style>#carga{display:none}</style></noscript>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 </head>
 <body class="bg-crema leading-relaxed text-stone-800">
 <div id="carga" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition-opacity duration-500" role="status" aria-label="Cargando">
@@ -31,7 +32,7 @@
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
     <a class="flex items-center gap-2 text-lg font-semibold" href="{{ url_for('inicio') }}" aria-label="Casa Rivas, inicio"><img class="h-10 w-auto" src="{{ url_for('static', filename='img/favicon.png') }}" alt=""><span class="text-amarillo">Casa Rivas</span></a>
     <button id="hamburguesa" type="button" class="text-3xl leading-none md:hidden" aria-label="Abrir menú" aria-controls="menu" aria-expanded="false">☰</button>
-    <nav id="menu" class="hidden w-full flex-col items-center gap-4 pb-2 md:flex md:w-auto md:flex-row md:pb-0">{% block menu %}<a href="{{ url_for('inicio') }}">Volver al inicio</a>{% endblock %}</nav>
+    <nav id="menu" class="hidden w-full flex-col items-center gap-4 pb-2 md:flex md:w-auto md:flex-row md:pb-0">{% block menu %}<a href="{{ url_for('inicio') }}">Volver al inicio</a>{% if session.usuario_id %}<a href="{{ url_for('perfil') }}" aria-label="Mi perfil" title="Mi perfil" class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-amarillo transition hover:bg-amarillo hover:text-black"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg></a>{% endif %}{% endblock %}</nav>
   </div>
 </header>
 {% block portada %}{% endblock %}
@@ -92,5 +93,35 @@
     ocultar = setTimeout(() => aviso.classList.add('opacity-0'), 2000);
   }));
 </script>
+<script>
+  // Cotización sin cambiar de página, con aviso y PDF
+  document.querySelectorAll('[data-cotizar]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const boton = f.querySelector('button');
+    boton.disabled = true;
+    try {
+      const r = await fetch(f.action, {method: 'POST', body: new FormData(f), headers: {'X-Requested-With': 'fetch'}});
+      const d = await r.json();
+      const aviso = await Swal.fire({icon: 'success', title: 'Cotización enviada',
+        text: d.correo ? 'La recibimos y enviamos el correo.' : 'Quedó registrada. El correo no se pudo enviar.',
+        confirmButtonText: 'Descargar PDF', showCancelButton: true, cancelButtonText: 'Cerrar', confirmButtonColor: '#c8102e'});
+      if (aviso.isConfirmed) {
+        const a = document.createElement('a');
+        a.href = 'data:application/pdf;base64,' + d.pdf;
+        a.download = 'cotizacion.pdf';
+        document.body.append(a); a.click(); a.remove();
+      }
+      f.reset();
+      if (f.hasAttribute('data-recargar')) location.reload();
+    } catch {
+      Swal.fire({icon: 'error', title: 'No se pudo enviar', text: 'Recargue la página e intente de nuevo.'});
+    } finally { boton.disabled = false; }
+  }));
+</script>
+{% if error and request.endpoint in ('registro', 'login', 'perfil') %}
+<script>Swal.fire({icon: 'error', title: 'Revise sus datos', text: {{ error|tojson }}, confirmButtonColor: '#c8102e'});</script>
+{% elif ok %}
+<script>Swal.fire({icon: 'success', title: 'Perfil actualizado', confirmButtonColor: '#c8102e'});</script>
+{% endif %}
 </body>
 </html>

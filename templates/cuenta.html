@@ -2,11 +2,11 @@
 {% block contenido %}
 <div class="mx-auto max-w-sm">
   <h2 class="titulo">{{ "Crear cuenta" if registro else "Iniciar sesión" }}</h2>
-  {% if error %}<p class="mb-3 bg-red-100 p-3" role="alert">{{ error }}</p>{% endif %}
+  <noscript><p>{{ error }}</p></noscript>
   <form class="grid gap-3" method="post">
     <input type="hidden" name="token" value="{{ token() }}">
-    {% if registro %}<label>Nombre <input class="campo" name="nombre" required maxlength="80"></label>{% endif %}
-    <label>Correo <input class="campo" type="email" name="correo" required maxlength="100"></label>
+    {% if registro %}<label>Nombre <input class="campo" name="nombre" value="{{ request.form.get('nombre', '') }}" required maxlength="80"></label>{% endif %}
+    <label>Correo <input class="campo" type="email" name="correo" value="{{ request.form.get('correo', '') }}" required maxlength="100"></label>
     <label>Contraseña <input class="campo" type="password" name="clave" required {% if registro %}minlength="8"{% endif %}></label>
     <button class="boton">{{ "Crear cuenta" if registro else "Entrar" }}</button>
   </form>

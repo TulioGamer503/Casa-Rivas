@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="mx-auto max-w-sm">
+  <h2 class="titulo">Mi perfil</h2>
+  <form class="grid gap-3" method="post">
+    <input type="hidden" name="token" value="{{ token() }}">
+    <label>Nombre <input class="campo" name="nombre" value="{{ u.nombre }}" required maxlength="80"></label>
+    <label>Correo <input class="campo" type="email" name="correo" value="{{ u.correo }}" required maxlength="100"></label>
+    <label>Contraseña nueva (opcional) <input class="campo" type="password" name="nueva" minlength="8" autocomplete="new-password"></label>
+    <label>Contraseña actual <input class="campo" type="password" name="actual" required autocomplete="current-password"></label>
+    <button class="boton">Guardar cambios</button>
+  </form>
+  <form class="mt-6 text-center" method="post" action="{{ url_for('salir') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="text-red-700 underline">Cerrar sesión</button></form>
+</div>
+{% endblock %}

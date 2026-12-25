@@ -15,7 +15,7 @@
 {% if filas %}
 <p class="mb-4 text-right text-xl font-semibold">Total estimado: ${{ "%.2f"|format(total) }}</p>
 <p class="mb-3 text-sm">Para quitar un producto, ponga 0 y pulse Actualizar.</p>
-<form class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
+<form data-cotizar data-recargar class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
   <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="pedido" value="1">
   <label>Nombre <input class="campo" name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
   <label>Teléfono o correo <input class="campo" name="contacto" required maxlength="100"></label>
