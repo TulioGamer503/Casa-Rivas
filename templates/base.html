@@ -15,9 +15,10 @@
     .entrar{animation:subir .7s ease both}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   </style>
+  <noscript><style>#carga{display:none}</style></noscript>
 </head>
 <body class="bg-crema leading-relaxed text-stone-800">
-<div id="carga" class="fixed inset-0 z-50 hidden items-center justify-center bg-white" role="status" aria-label="Cargando">
+<div id="carga" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition-opacity duration-500" role="status" aria-label="Cargando">
   <img class="w-48 animate-pulse" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
 </div>
 <header class="sticky top-0 z-10 border-b-4 border-amarillo bg-marino text-white">
@@ -28,7 +29,7 @@
   </div>
 </header>
 {% block portada %}{% endblock %}
-<main class="mx-auto max-w-4xl px-4 pb-10">{% block contenido %}{% endblock %}</main>
+<main class="entrar mx-auto max-w-4xl px-4 pb-10">{% block contenido %}{% endblock %}</main>
 <footer class="border-t-4 border-terra bg-marino p-6 text-center text-sm text-white">Casa Rivas. Proyecto de práctica, no es el sitio oficial de ninguna empresa.</footer>
 <script>
   const boton = document.getElementById('hamburguesa'), menu = document.getElementById('menu');
@@ -48,7 +49,8 @@
   let espera;
   function cargando(si) {
     clearTimeout(espera);
-    carga.classList.toggle('hidden', !si); carga.classList.toggle('flex', si);
+    carga.classList.toggle('opacity-0', !si); carga.classList.toggle('pointer-events-none', !si);
+    carga.classList.toggle('invisible', !si);
   }
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
@@ -59,7 +61,9 @@
     if (u.pathname === location.pathname && u.search === location.search && u.hash) espera = setTimeout(() => cargando(false), 600);
   });
   document.addEventListener('submit', () => cargando(true));
-  window.addEventListener('pageshow', () => cargando(false));
+  // Al abrir cada página el logo se ve un momento y luego se desvanece
+  window.addEventListener('pageshow', () => { espera = setTimeout(() => cargando(false), 600); });
+  setTimeout(() => cargando(false), 4000);
 </script>
 </body>
 </html>
