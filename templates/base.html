@@ -21,6 +21,12 @@
 <div id="carga" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition-opacity duration-500" role="status" aria-label="Cargando">
   <img class="w-4/5 max-w-lg animate-pulse" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
 </div>
+{% if request.endpoint not in ('carrito', 'admin') %}
+<a id="burbuja" href="{{ url_for('carrito') }}" aria-label="Ver carrito" class="fixed bottom-5 right-5 z-40 flex h-16 w-16 items-center justify-center rounded-full border-4 border-amarillo bg-terra text-2xl text-white shadow-xl transition duration-300 hover:scale-110">🛒
+  <span data-total class="absolute -right-1 -top-1 flex h-7 min-w-[1.75rem] items-center justify-center rounded-full bg-black px-1 text-sm font-bold text-amarillo">{{ session.get('carrito', {}).values()|sum }}</span>
+</a>
+<p id="aviso" role="status" class="pointer-events-none fixed bottom-24 right-5 z-40 rounded-lg bg-black px-4 py-2 text-sm text-white opacity-0 transition-opacity"></p>
+{% endif %}
 <header class="sticky top-0 z-10 border-b-4 border-amarillo bg-marino text-white">
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 p-4">
     <a class="flex items-center gap-2 text-lg font-semibold" href="{{ url_for('inicio') }}" aria-label="Casa Rivas, inicio"><img class="h-10 w-auto" src="{{ url_for('static', filename='img/favicon.png') }}" alt=""><span class="text-amarillo">Casa Rivas</span></a>
@@ -30,7 +36,7 @@
 </header>
 {% block portada %}{% endblock %}
 <main class="entrar mx-auto max-w-4xl px-4 pb-10">{% block contenido %}{% endblock %}</main>
-<footer class="border-t-4 border-terra bg-marino p-6 text-center text-sm text-white">Casa Rivas. Proyecto de práctica, no es el sitio oficial de ninguna empresa.</footer>
+<footer class="pb-24 border-t-4 border-terra bg-marino p-6 text-center text-sm text-white">Casa Rivas. Proyecto de práctica, no es el sitio oficial de ninguna empresa.</footer>
 <script>
   const boton = document.getElementById('hamburguesa'), menu = document.getElementById('menu');
   function abrir(si) {
@@ -64,6 +70,27 @@
   // Al abrir cada página el logo se ve un momento y luego se desvanece
   window.addEventListener('pageshow', () => { espera = setTimeout(() => cargando(false), 1000); });
   setTimeout(() => cargando(false), 4000);
+</script>
+<script>
+  // Agrega al carrito sin salir de la página
+  let ocultar;
+  document.querySelectorAll('[data-agregar]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const aviso = document.getElementById('aviso');
+    try {
+      const r = await fetch(f.action, {method: 'POST', body: new FormData(f), headers: {'X-Requested-With': 'fetch'}});
+      if (!r.ok) throw new Error();
+      const {total} = await r.json();
+      document.querySelectorAll('[data-total]').forEach(x => x.textContent = total);
+      document.getElementById('burbuja').animate([{transform: 'scale(1.35)'}, {transform: 'scale(1)'}], 350);
+      aviso.textContent = 'Producto agregado al carrito';
+    } catch {
+      aviso.textContent = 'No se pudo agregar. Recargue la página.';
+    }
+    aviso.classList.remove('opacity-0');
+    clearTimeout(ocultar);
+    ocultar = setTimeout(() => aviso.classList.add('opacity-0'), 2000);
+  }));
 </script>
 </body>
 </html>

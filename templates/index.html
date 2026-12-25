@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block menu %}
-  <a href="#productos">Productos</a><a href="#nosotros">Horarios</a><a href="{{ url_for('carrito') }}">🛒 Carrito ({{ session.get('carrito', {})|length }})</a><a href="#contacto">Contacto</a>
+  <a href="#productos">Productos</a><a href="#nosotros">Horarios</a><a href="{{ url_for('carrito') }}">🛒 Carrito (<span data-total>{{ session.get('carrito', {}).values()|sum }}</span>)</a><a href="#contacto">Contacto</a>
   {% if session.usuario_id %}
     <span>Hola, {{ session.nombre }}</span>
     {% if es_admin() %}<a href="{{ url_for('admin') }}">Administrar</a>{% endif %}
@@ -38,8 +38,8 @@
       <p class="break-words">{{ p.nombre }}</p>
       <p class="text-sm text-stone-500">{{ p.categoria }}</p>
       <p class="font-semibold text-terra">${{ "%.2f"|format(p.precio) }}</p>
-      <form class="mt-3 flex gap-2" method="post" action="{{ url_for('cambiar_carrito') }}">
-        <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ p.id }}">
+      <form data-agregar class="mt-3 flex gap-2" method="post" action="{{ url_for('cambiar_carrito') }}">
+        <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="sumar" value="1">
         <input class="campo !w-20" type="number" name="cantidad" value="1" min="1" max="99" aria-label="Cantidad">
         <button class="boton flex-1">Agregar al carrito</button>
       </form>

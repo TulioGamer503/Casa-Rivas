@@ -151,11 +151,15 @@ def cambiar_carrito():
     except ValueError:
         cantidad = 1
     nuevo = dict(session.get("carrito", {}))
+    if request.form.get("sumar"):
+        cantidad = min(max(cantidad, 1) + nuevo.get(pid, 0), 99)
     if cantidad < 1:
         nuevo.pop(pid, None)
     elif pid in nuevo or len(nuevo) < 30:
         nuevo[pid] = cantidad
     session["carrito"] = nuevo
+    if request.headers.get("X-Requested-With") == "fetch":
+        return {"total": sum(nuevo.values())}
     return redirect(url_for("carrito"))
 
 @app.post("/contacto")
