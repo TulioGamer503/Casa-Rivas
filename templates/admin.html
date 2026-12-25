@@ -14,6 +14,15 @@
   <button class="boton">{{ "Guardar cambios" if p else "Agregar producto" }}</button>
 </form>
 {% endmacro %}
+<nav class="mt-4 flex flex-wrap gap-2 text-sm">
+  {% for ancla, nombre in [('textos','Textos'), ('usuarios','Usuarios'), ('productos','Productos'), ('cotizaciones','Cotizaciones')] %}<a class="boton" href="#{{ ancla }}">{{ nombre }}</a>{% endfor %}
+</nav>
+<h2 class="titulo" id="textos">Textos de la página</h2>
+<form class="grid gap-3 bg-white p-4" method="post" action="{{ url_for('guardar_textos') }}">
+  <input type="hidden" name="token" value="{{ token() }}">
+  {% for clave, dato in textos.items() %}<label>{{ dato[0] }} <textarea class="campo" name="{{ clave }}" rows="2" maxlength="500" required>{{ sitio[clave] }}</textarea></label>{% endfor %}
+  <button class="boton">Guardar textos</button>
+</form>
 <h2 class="titulo" id="usuarios">Usuarios</h2>
 {% macro usuario(u) %}
 <form class="mb-3 grid gap-2 bg-white p-4 sm:grid-cols-3" method="post" action="{{ url_for('guardar_usuario') }}">
@@ -29,7 +38,7 @@
 {% for u in usuarios %}{{ usuario(u) }}{% endfor %}
 <h2 class="titulo">Nuevo producto</h2>
 {{ formulario(none) }}
-<h2 class="titulo">Productos</h2>
+<h2 class="titulo" id="productos">Productos</h2>
 {% for p in productos %}
 <div class="mb-3 bg-white p-4">
   {{ formulario(p) }}
@@ -39,8 +48,13 @@
   </form>
 </div>
 {% endfor %}
-<h2 class="titulo">Cotizaciones recibidas</h2>
+<h2 class="titulo" id="cotizaciones">Cotizaciones recibidas</h2>
 {% for m in mensajes %}
-<p class="mb-3 break-words bg-white p-4"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br><span class="whitespace-pre-line">{{ m.mensaje }}</span></p>
+<div class="mb-3 break-words bg-white p-4"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br><span class="whitespace-pre-line">{{ m.mensaje }}</span>
+  <form class="mt-2 flex justify-end gap-3" method="post" action="{{ url_for('borrar_mensaje') }}">
+    <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ m.id }}">
+    <label><input type="checkbox" required> Confirmar</label><button class="text-red-700 underline">Borrar</button>
+  </form>
+</div>
 {% else %}<p>Todavía no hay mensajes.</p>{% endfor %}
 {% endblock %}

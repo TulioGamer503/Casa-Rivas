@@ -348,5 +348,33 @@ def perfil():
                 error = "Ese correo ya está registrado. Use otro."
     return render_template("perfil.html", u=u, error=error, ok="ok" in request.args)
 
+TEXTOS = {'titulo': ('Título de portada', 'Electrónica, audio y herramientas'), 'subtitulo': ('Texto de portada', 'Parlantes, relés, ventiladores, cables y herramientas.'), 'nosotros': ('Sobre nosotros', 'Somos una tienda de componentes electrónicos. Si no sabe qué pieza necesita, cuéntenos su proyecto y le ayudamos a elegirla.'), 'horario': ('Horario', 'Lunes a sábado de 7:00 a.m. a 6:00 p.m.'), 'direccion': ('Dirección', 'San Salvador, El Salvador')}
+
+@app.context_processor
+def textos_del_sitio():
+    con = conectar()
+    guardados = {f["nombre"]: f["valor"] for f in con.execute("SELECT * FROM ajustes").fetchall()}
+    con.close()
+    return {"sitio": {k: guardados.get(k, v[1]) for k, v in TEXTOS.items()}, "textos": TEXTOS}
+
+@app.post("/admin/textos")
+def guardar_textos():
+    if not es_admin():
+        abort(403)
+    with conectar() as con:
+        for clave in TEXTOS:
+            valor = request.form.get(clave, "").strip()[:500]
+            if valor:
+                con.execute("INSERT OR REPLACE INTO ajustes VALUES (?,?)", (clave, valor))
+    return redirect(url_for("admin", _anchor="textos"))
+
+@app.post("/admin/mensaje/borrar")
+def borrar_mensaje():
+    if not es_admin():
+        abort(403)
+    with conectar() as con:
+        con.execute("DELETE FROM mensajes WHERE id = ?", (request.form.get("id"),))
+    return redirect(url_for("admin", _anchor="cotizaciones"))
+
 if __name__ == "__main__":
     app.run()
