@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block contenido %}
-{% if error %}<p class="mt-4 bg-red-100 p-3" role="alert">No se guardó. Revise el precio, que el nombre no esté repetido y que la foto sea JPG, PNG o WEBP.</p>{% endif %}
+{% if error == "correo" %}<p class="mt-4 bg-red-100 p-3" role="alert">Ese correo ya está registrado. Use otro.</p>
+{% elif error == "usuario" %}<p class="mt-4 bg-red-100 p-3" role="alert">Revise nombre, correo y contraseña (8 caracteres o más).</p>
+{% elif error %}<p class="mt-4 bg-red-100 p-3" role="alert">No se guardó. Revise el precio, que el nombre no esté repetido y que la foto sea JPG, PNG o WEBP.</p>{% endif %}
 {% macro formulario(p) %}
 <form class="grid gap-2 sm:grid-cols-3" method="post" action="{{ url_for('guardar') }}" enctype="multipart/form-data">
   <input type="hidden" name="token" value="{{ token() }}">
@@ -12,6 +14,19 @@
   <button class="boton">{{ "Guardar cambios" if p else "Agregar producto" }}</button>
 </form>
 {% endmacro %}
+<h2 class="titulo" id="usuarios">Usuarios</h2>
+{% macro usuario(u) %}
+<form class="mb-3 grid gap-2 bg-white p-4 sm:grid-cols-3" method="post" action="{{ url_for('guardar_usuario') }}">
+  <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ u.id if u else '' }}">
+  <input class="campo" name="nombre" value="{{ u.nombre if u else '' }}" placeholder="Nombre" aria-label="Nombre" required>
+  <input class="campo" type="email" name="correo" value="{{ u.correo if u else '' }}" placeholder="Correo" aria-label="Correo" required>
+  <input class="campo" type="password" name="clave" minlength="8" autocomplete="new-password" placeholder="{{ 'Nueva contraseña (opcional)' if u else 'Contraseña' }}" aria-label="Contraseña">
+  <button class="boton">{{ "Guardar" if u else "Crear usuario" }}</button>
+  {% if u and u.id != session.usuario_id %}<button class="text-red-700 underline" name="accion" value="borrar" formnovalidate onclick="this.dataset.ok ? 0 : (event.preventDefault(), this.dataset.ok=1, this.textContent='Pulse otra vez para borrar')">Borrar</button>{% endif %}
+</form>
+{% endmacro %}
+{{ usuario(none) }}
+{% for u in usuarios %}{{ usuario(u) }}{% endfor %}
 <h2 class="titulo">Nuevo producto</h2>
 {{ formulario(none) }}
 <h2 class="titulo">Productos</h2>
@@ -26,6 +41,6 @@
 {% endfor %}
 <h2 class="titulo">Cotizaciones recibidas</h2>
 {% for m in mensajes %}
-<p class="mb-3 break-words bg-white p-4"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br>{{ m.mensaje }}</p>
+<p class="mb-3 break-words bg-white p-4"><b>{{ m.nombre }}</b> ({{ m.contacto }}), {{ m.fecha }} UTC<br><span class="whitespace-pre-line">{{ m.mensaje }}</span></p>
 {% else %}<p>Todavía no hay mensajes.</p>{% endfor %}
 {% endblock %}

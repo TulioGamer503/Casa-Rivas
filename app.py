@@ -131,13 +131,56 @@ def enviar_correo(nombre, contacto, mensaje):
     except OSError as e:
         app.logger.error("No se pudo enviar el correo: %s", e)
 
+def leer_carrito():
+    carrito = session.get("carrito", {})
+    con = conectar()
+    filas = []
+    for pid, cantidad in carrito.items():
+        p = con.execute("SELECT * FROM productos WHERE id = ?", (pid,)).fetchone()
+        if p:
+            filas.append(dict(p, cantidad=cantidad, subtotal=p["precio"] * cantidad))
+    con.close()
+    return filas
+
+@app.route("/carrito")
+def carrito():
+    filas = leer_carrito()
+    return render_template("carrito.html", filas=filas, total=sum(f["subtotal"] for f in filas),
+                           enviado="ok" in request.args)
+
+@app.post("/carrito/cambiar")
+def cambiar_carrito():
+    pid = request.form.get("id", "")
+    try:
+        cantidad = min(int(request.form.get("cantidad", 1)), 99)
+    except ValueError:
+        cantidad = 1
+    nuevo = dict(session.get("carrito", {}))
+    if cantidad < 1:
+        nuevo.pop(pid, None)
+    elif pid in nuevo or len(nuevo) < 30:
+        nuevo[pid] = cantidad
+    session["carrito"] = nuevo
+    return redirect(url_for("carrito"))
+
 @app.post("/contacto")
 def contacto():
     campos = [request.form.get(c, "").strip()[:500] for c in ("nombre", "contacto", "mensaje")]
+    pedido = request.form.get("pedido")
     if all(campos):
+        if pedido:
+            filas = leer_carrito()
+            if not filas:
+                return redirect(url_for("carrito"))
+            lineas = [f"{f['cantidad']} x {f['nombre']} = ${f['subtotal']:.2f}" for f in filas]
+            lineas.append(f"Total estimado: ${sum(f['subtotal'] for f in filas):.2f}")
+            campos[2] += "\n\n" + "\n".join(lineas)
         with conectar() as con:
             con.execute("INSERT INTO mensajes (nombre,contacto,mensaje) VALUES (?,?,?)", campos)
         enviar_correo(*campos)
+        if pedido:
+            session.pop("carrito", None)
+            return redirect(url_for("carrito", ok=1))
         return redirect(url_for("inicio", ok=1, _anchor="contacto"))
     return redirect(url_for("inicio", _anchor="contacto"))
 
@@ -177,8 +220,9 @@ def admin():
     con = conectar()
     productos = con.execute("SELECT * FROM productos LEFT JOIN fotos ON producto_id = id ORDER BY id DESC").fetchall()
     mensajes = con.execute("SELECT * FROM mensajes ORDER BY id DESC").fetchall()
+    usuarios = con.execute("SELECT id, nombre, correo FROM usuarios ORDER BY id").fetchall()
     con.close()
-    return render_template("admin.html", productos=productos, mensajes=mensajes,
+    return render_template("admin.html", productos=productos, mensajes=mensajes, usuarios=usuarios,
                            error=request.args.get("error"))
 
 @app.post("/admin/guardar")
@@ -219,6 +263,38 @@ def borrar():
         con.execute("DELETE FROM productos WHERE id=?", (request.form["id"],))
         con.execute("DELETE FROM fotos WHERE producto_id=?", (request.form["id"],))
     return redirect(url_for("admin"))
+
+@app.post("/admin/usuario")
+def guardar_usuario():
+    if not es_admin():
+        abort(403)
+    f = request.form
+    uid = f.get("id", "")
+    try:
+        with conectar() as con:
+            if f.get("accion") == "borrar":
+                if uid != str(session["usuario_id"]):
+                    con.execute("DELETE FROM usuarios WHERE id = ?", (uid,))
+                    con.execute("DELETE FROM admins WHERE usuario_id = ?", (uid,))
+                return redirect(url_for("admin", _anchor="usuarios"))
+            nombre = f.get("nombre", "").strip()[:80]
+            correo = f.get("correo", "").strip().lower()[:100]
+            clave = f.get("clave", "")
+            if not nombre or "@" not in correo or (clave and len(clave) < 8) or (not uid and not clave):
+                raise ValueError
+            if uid:
+                con.execute("UPDATE usuarios SET nombre=?, correo=? WHERE id=?", (nombre, correo, uid))
+            else:
+                uid = con.execute("INSERT INTO usuarios (nombre,correo,clave) VALUES (?,?,'')",
+                                  (nombre, correo)).lastrowid
+            if clave:
+                con.execute("UPDATE usuarios SET clave=? WHERE id=?",
+                            (generate_password_hash(clave, method="pbkdf2:sha256"), uid))
+    except sqlite3.IntegrityError:
+        return redirect(url_for("admin", error="correo"))
+    except ValueError:
+        return redirect(url_for("admin", error="usuario"))
+    return redirect(url_for("admin", _anchor="usuarios"))
 
 if __name__ == "__main__":
     app.run()

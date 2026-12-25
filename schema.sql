@@ -19,3 +19,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
   correo TEXT UNIQUE NOT NULL, clave TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS admins (usuario_id INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS fotos (producto_id INTEGER PRIMARY KEY, archivo TEXT NOT NULL);
+INSERT OR IGNORE INTO fotos SELECT id,'cat1.jpg' FROM productos WHERE nombre LIKE 'Socket base%';
+INSERT OR IGNORE INTO fotos SELECT id,'cat2.jpg' FROM productos WHERE nombre LIKE 'Ventilador 120%';
+INSERT OR IGNORE INTO fotos SELECT id,'cat3.jpg' FROM productos WHERE nombre LIKE 'Parlante SNEO%';
+INSERT OR IGNORE INTO fotos SELECT id,'cat4.jpg' FROM productos WHERE nombre LIKE 'Parlante Studio%';
+INSERT OR IGNORE INTO fotos SELECT id,'cat5.jpg' FROM productos WHERE nombre LIKE 'Kit PK-1500PS%';
+INSERT OR IGNORE INTO fotos SELECT id,'cat6.jpg' FROM productos WHERE nombre LIKE 'Tenaza TO-244%';

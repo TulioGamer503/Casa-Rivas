@@ -60,7 +60,7 @@
     const u = new URL(a.href);
     if (u.pathname === location.pathname && u.search === location.search && u.hash) espera = setTimeout(() => cargando(false), 600);
   });
-  document.addEventListener('submit', () => cargando(true));
+  document.addEventListener('submit', e => { if (!e.defaultPrevented) cargando(true); });
   // Al abrir cada página el logo se ve un momento y luego se desvanece
   window.addEventListener('pageshow', () => { espera = setTimeout(() => cargando(false), 1000); });
   setTimeout(() => cargando(false), 4000);

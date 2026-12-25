@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2 class="titulo">Mi carrito y cotización</h2>
+{% if enviado %}<p class="mb-3 bg-green-100 p-3" role="status">Cotización enviada. Le responderemos pronto.</p>{% endif %}
+{% for f in filas %}
+<div class="mb-3 flex flex-wrap items-center justify-between gap-3 bg-white p-4">
+  <span class="min-w-0 flex-1 break-words">{{ f.nombre }}<br><b class="text-terra">${{ "%.2f"|format(f.subtotal) }}</b></span>
+  <form class="flex gap-2" method="post" action="{{ url_for('cambiar_carrito') }}">
+    <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="id" value="{{ f.id }}">
+    <input class="campo !w-20" type="number" name="cantidad" value="{{ f.cantidad }}" min="0" max="99" aria-label="Cantidad">
+    <button class="boton">Actualizar</button>
+  </form>
+</div>
+{% else %}<p>Su carrito está vacío. <a class="underline" href="{{ url_for('inicio') }}#productos">Ver productos</a></p>{% endfor %}
+{% if filas %}
+<p class="mb-4 text-right text-xl font-semibold">Total estimado: ${{ "%.2f"|format(total) }}</p>
+<p class="mb-3 text-sm">Para quitar un producto, ponga 0 y pulse Actualizar.</p>
+<form class="grid max-w-md gap-3" method="post" action="{{ url_for('contacto') }}">
+  <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="pedido" value="1">
+  <label>Nombre <input class="campo" name="nombre" value="{{ session.nombre }}" required maxlength="80"></label>
+  <label>Teléfono o correo <input class="campo" name="contacto" required maxlength="100"></label>
+  <label>Comentario <textarea class="campo" name="mensaje" required maxlength="500">Quiero cotizar estos productos.</textarea></label>
+  <button class="boton">Enviar cotización</button>
+</form>
+{% endif %}
+{% endblock %}
