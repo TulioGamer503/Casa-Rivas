@@ -1,11 +1,13 @@
 import json
+import mimetypes
 import os
 import urllib.error
 import urllib.request
 import secrets
 import sqlite3
+from basedatos import conectar, preparar
 from pathlib import Path
-from flask import Flask, render_template, request, redirect, url_for, session, abort
+from flask import Flask, render_template, request, redirect, url_for, session, abort, send_from_directory, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 
 BASE = Path(__file__).parent
@@ -22,14 +24,7 @@ if not CLAVE.exists():
 app.secret_key = CLAVE.read_text()
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-def conectar():
-    con = sqlite3.connect(DB)
-    con.row_factory = sqlite3.Row
-    return con
-
-# Crea las tablas y los productos la primera vez
-with conectar() as con:
-    con.executescript((BASE / "schema.sql").read_text(encoding="utf-8"))
+preparar()
 
 def token():
     if "token" not in session:
@@ -249,7 +244,7 @@ def guardar():
                                   (nombre, categoria, precio)).lastrowid
             if ext:
                 archivo = secrets.token_hex(8) + ext
-                foto.save(FOTOS / archivo)
+                con.execute("INSERT INTO imagenes VALUES (?,?)", (archivo, foto.read()))
                 con.execute("INSERT OR REPLACE INTO fotos VALUES (?,?)", (pid, archivo))
     except (ValueError, KeyError, sqlite3.IntegrityError):
         return redirect(url_for("admin", error=1))
@@ -295,6 +290,19 @@ def guardar_usuario():
     except ValueError:
         return redirect(url_for("admin", error="usuario"))
     return redirect(url_for("admin", _anchor="usuarios"))
+
+# Las fotos subidas se guardan en la base de datos; las de ejemplo, en static/fotos
+@app.route("/static/fotos/<nombre>")
+def ver_foto(nombre):
+    if (FOTOS / nombre).is_file():
+        return send_from_directory(FOTOS, nombre)
+    con = conectar()
+    fila = con.execute("SELECT datos FROM imagenes WHERE archivo = ?", (nombre,)).fetchone()
+    con.close()
+    if not fila:
+        abort(404)
+    tipo = mimetypes.guess_type(nombre)[0] or "application/octet-stream"
+    return Response(bytes(fila["datos"]), mimetype=tipo)
 
 if __name__ == "__main__":
     app.run()

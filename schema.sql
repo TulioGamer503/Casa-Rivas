@@ -25,3 +25,4 @@ INSERT OR IGNORE INTO fotos SELECT id,'cat3.jpg' FROM productos WHERE nombre LIK
 INSERT OR IGNORE INTO fotos SELECT id,'cat4.jpg' FROM productos WHERE nombre LIKE 'Parlante Studio%';
 INSERT OR IGNORE INTO fotos SELECT id,'cat5.jpg' FROM productos WHERE nombre LIKE 'Kit PK-1500PS%';
 INSERT OR IGNORE INTO fotos SELECT id,'cat6.jpg' FROM productos WHERE nombre LIKE 'Tenaza TO-244%';
+CREATE TABLE IF NOT EXISTS imagenes (archivo TEXT PRIMARY KEY, datos BLOB NOT NULL);
